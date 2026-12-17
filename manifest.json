@@ -6,6 +6,17 @@
   "background": {
     "service_worker": "background.js"
   },
+  "permissions": [
+    "contextMenus"
+  ],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+R",
+        "mac": "Alt+Shift+R"
+      }
+    }
+  },
   "action": {
     "default_title": "Discard & refresh this tab",
     "default_icon": {

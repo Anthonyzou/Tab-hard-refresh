@@ -2,7 +2,8 @@
 
 A tiny Chrome extension that frees memory on the current tab.
 
-Click the toolbar button and it will:
+Click the toolbar button, press **Alt+Shift+R** (**Option+Shift+R** on macOS),
+or right-click a page and choose **Discard & refresh this tab**. It will:
 
 1. Open a temporary new tab in the same window (Chrome won't discard the active tab).
 2. `chrome.tabs.discard()` the tab you were on, unloading it from memory.
@@ -11,6 +12,8 @@ Click the toolbar button and it will:
 5. Close the temporary tab.
 
 You can adjust the delay with `WAIT_BEFORE_RETURNING_MS` in `background.js`.
+If the shortcut conflicts with another extension, change it at
+`chrome://extensions/shortcuts`.
 
 ## Install
 

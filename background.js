@@ -1,5 +1,6 @@
 const WAIT_BEFORE_RETURNING_MS = 2000;
 const LOG_PREFIX = "[Discard & Refresh]";
+const CONTEXT_MENU_ID = "discard-and-refresh";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -13,8 +14,7 @@ async function activateTab(tabId) {
   return updatedTab;
 }
 
-// Runs when you click the extension's toolbar button.
-chrome.action.onClicked.addListener(async (tab) => {
+async function discardAndRefresh(tab) {
   if (tab.id === undefined) return;
 
   const originalTabId = tab.id;
@@ -73,8 +73,7 @@ chrome.action.onClicked.addListener(async (tab) => {
       const restored = await activateTab(replacement.id);
       console.log(LOG_PREFIX, "Switched back by index to tab:", restored?.id);
     }
-
-    } catch (error) {
+  } catch (error) {
     console.error(LOG_PREFIX, "Couldn't discard/refresh this tab:", error);
   } finally {
     chrome.tabs.onReplaced.removeListener(onReplaced);
@@ -89,4 +88,33 @@ chrome.action.onClicked.addListener(async (tab) => {
       }
     }
   }
+}
+
+// Toolbar button.
+chrome.action.onClicked.addListener(discardAndRefresh);
+
+// Right-click menu on the page and on the toolbar icon.
+chrome.runtime.onInstalled.addListener(async () => {
+  // Remove old items first so reloading/updating can't create duplicates.
+  await chrome.contextMenus.removeAll();
+  chrome.contextMenus.create({
+    id: CONTEXT_MENU_ID,
+    title: "Discard & refresh this tab",
+    contexts: ["page", "action"],
+  });
+});
+
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId !== CONTEXT_MENU_ID) return;
+
+  if (tab) {
+    await discardAndRefresh(tab);
+    return;
+  }
+
+  const [activeTab] = await chrome.tabs.query({
+    active: true,
+    currentWindow: true,
+  });
+  if (activeTab) await discardAndRefresh(activeTab);
 });
