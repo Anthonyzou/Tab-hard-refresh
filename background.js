@@ -19,6 +19,7 @@ chrome.action.onClicked.addListener(async (tab) => {
 
   const originalTabId = tab.id;
   let tabIdToRestore = originalTabId;
+  let temporaryTabId;
 
   // Discarding a tab can replace it and give it a new ID. Track that ID so we
   // can switch back to the right tab.
@@ -31,21 +32,14 @@ chrome.action.onClicked.addListener(async (tab) => {
   chrome.tabs.onReplaced.addListener(onReplaced);
 
   try {
-    // Pick another random tab in the same window. Chrome can't discard the
-    // active tab, so we need to switch away first.
-    const tabs = await chrome.tabs.query({ windowId: tab.windowId });
-    const otherTabs = tabs.filter(
-      (otherTab) => otherTab.id !== undefined && otherTab.id !== originalTabId
-    );
-
-    if (otherTabs.length === 0) {
-      console.log(LOG_PREFIX, "No other tab to switch to, so this tab can't be discarded.");
-      return;
-    }
-
-    const randomTab = otherTabs[Math.floor(Math.random() * otherTabs.length)];
-    console.log(LOG_PREFIX, "Switching away:", originalTabId, "->", randomTab.id);
-    await chrome.tabs.update(randomTab.id, { active: true });
+    // Open a temporary tab and switch to it. Chrome can't discard the active
+    // tab, so we need to switch away first.
+    const temporaryTab = await chrome.tabs.create({
+      windowId: tab.windowId,
+      active: true,
+    });
+    temporaryTabId = temporaryTab.id;
+    console.log(LOG_PREFIX, "Opened temporary tab:", temporaryTabId);
 
     try {
       // Unload the original tab while it's in the background. The returned tab
@@ -79,9 +73,20 @@ chrome.action.onClicked.addListener(async (tab) => {
       const restored = await activateTab(replacement.id);
       console.log(LOG_PREFIX, "Switched back by index to tab:", restored?.id);
     }
-  } catch (error) {
+
+    } catch (error) {
     console.error(LOG_PREFIX, "Couldn't discard/refresh this tab:", error);
   } finally {
     chrome.tabs.onReplaced.removeListener(onReplaced);
+
+    // Always clean up the temporary tab, even if something failed.
+    if (temporaryTabId !== undefined) {
+      try {
+        await chrome.tabs.remove(temporaryTabId);
+        console.log(LOG_PREFIX, "Closed temporary tab:", temporaryTabId);
+      } catch (error) {
+        console.warn(LOG_PREFIX, "Couldn't close temporary tab:", error);
+      }
+    }
   }
 });
