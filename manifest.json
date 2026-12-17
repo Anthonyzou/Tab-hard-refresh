@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Discard & Refresh",
+  "version": "1.0.0",
+  "description": "Click the toolbar button to discard the current tab and reload it fresh, freeing up memory.",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Discard & refresh this tab"
+  }
+}
